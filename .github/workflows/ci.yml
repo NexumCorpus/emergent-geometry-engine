@@ -12,6 +12,7 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -r requirements.txt
+      - run: python -B -m experiments.grokking.check_timing
       - run: python -m verify
       - run: python -m pytest -q
-      - run: python artifacts/mipt_sweep_v1/bundle/check.py 777
+      - run: python artifacts/mipt_sweep_v1/bundle/check.py 777 --counts

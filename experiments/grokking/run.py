@@ -16,11 +16,6 @@ import json
 from collections import deque
 
 import numpy as np
-import torch
-import torch.nn.functional as F
-
-from experiments.grokking.model import OneLayerTransformer, make_modular_addition_data
-from analysis.signals import spectral_heat_capacity, embedding_graph_signal
 
 # --- frozen config (overridable via env for the regime sweep) ---
 P = int(os.environ.get("GROK_P", "59"))
@@ -36,6 +31,8 @@ ART = os.path.join(os.path.dirname(__file__), "..", "..", "artifacts")
 
 
 def _loss_acc(model, X, Y):
+    import torch.nn.functional as F
+
     logits = model(X)[:, -1, :]
     loss = F.cross_entropy(logits, Y)
     acc = (logits.argmax(-1) == Y).float().mean()
@@ -51,6 +48,12 @@ def _grad_norm(model):
 
 
 def run():
+    # Rechecking timing on saved or synthetic traces only needs NumPy.
+    import torch
+    import torch.nn.functional as F
+    from experiments.grokking.model import OneLayerTransformer, make_modular_addition_data
+    from analysis.signals import spectral_heat_capacity, embedding_graph_signal
+
     torch.set_num_threads(int(os.environ.get("GROK_THREADS", str(max(1, os.cpu_count() or 2)))))
     os.makedirs(ART, exist_ok=True)
 

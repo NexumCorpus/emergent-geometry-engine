@@ -1,7 +1,7 @@
 <div align="center">
   <img src="./nexum-hero.svg" alt="Emergent Geometry Engine — geometry for phase change" width="100%" />
 
-  <p><strong>Turn correlation into geometry—and geometry into an instrument for phase change.</strong></p>
+  <p><strong>Does a change in geometry tell us when a system is about to change?</strong></p>
 
   <p><a href="#what-it-is">What it is</a> · <a href="#five-minutes">Five minutes</a> · <a href="#evidence">Evidence</a> · <a href="#phase-gates">Phase gates</a> · <a href="https://github.com/NexumCorpus">Nexum Corpus</a></p>
 </div>
@@ -10,12 +10,14 @@
 
 ## What it is
 
-The Emergent Geometry Engine is a substrate-agnostic instrument that constructs
-an emergent geometry from any correlation / similarity matrix, computes its discrete-geometry invariants
-(Ollivier / Lin–Lu–Yau & Forman–Ricci curvature, Gromov δ-hyperbolicity, spectral
-dimension), embeds it (Euclidean + hyperbolic MDS), and uses those invariants as
-**order parameters / early-warning signals** for integration↔fragmentation
-transitions.
+The Emergent Geometry Engine turns a correlation or similarity matrix into a
+graph and tests whether its shape changes near a transition. It computes curvature,
+Gromov δ and spectral dimension, and fits Euclidean and hyperbolic embeddings.
+
+In monitored Clifford circuits, spectral dimension peaked and mean Forman curvature
+dipped near a transition located using tripartite information. In a modular-addition
+learning experiment, the sustained change in Gromov δ gave **no consistent advance
+warning** of generalization. Both findings are specific to the experiments below.
 
 ## Why it matters
 
@@ -23,12 +25,31 @@ Phase transitions in complex systems (a quantum circuit crossing from volume-law
 area-law entanglement, a network that suddenly generalizes) are usually read off
 one bespoke statistic per field. If the *shape* of the correlation graph moves at
 the transition, one instrument can watch many substrates. This repo tests that idea
-with a verifier that never imports the code it grades, so a passing number is not
-the kernel agreeing with itself.
+with an independent mathematical verifier for selected kernel properties.
+The experiment checks below reuse the project's simulation and analysis code.
 
 ## Five minutes
 
-Python 3.12+ (`numpy==2.5.0` needs it; developed and CI-tested on 3.13). From a fresh clone:
+**Start with a false lead.** With Python and NumPy already available, run this
+from the repository root. No training, PyTorch or network access is needed.
+
+```bash
+python -B -m experiments.grokking.check_timing
+```
+
+Two synthetic runs are identical through step 950. Stop there and both put
+the change at step 600. In one run the signal stays low. In the other it
+rebounds. Finish that run and the same rule moves its answer to step 2,000.
+Accuracy rose at 1,500, so an apparent lead of 900 steps becomes a lag of 500.
+
+This checks the Phase 4 timing rule on invented traces. The five original
+training traces and per-seed summaries are absent from this tree. Training
+also requires PyTorch, which the core requirements omit.
+
+### Kernel and circuit checks
+
+The pinned NumPy requires Python 3.12 or later. CI uses 3.13. Run these commands
+from a fresh clone.
 
 ```bash
 python -m venv .venv
@@ -38,32 +59,46 @@ pip install -r requirements.txt                         # ~1-2 min
 
 python -m verify                                        # 11 physics/math checks, ~3 s, prints PASS/FAIL each
 python -m pytest -q                                     # 104 pass, 4 skip (QuTiP optional), ~15 s
-python artifacts/mipt_sweep_v1/bundle/check.py 777      # re-derive the Phase-3 claim on a seed you pick, ~10 s
+python artifacts/mipt_sweep_v1/bundle/check.py 777 --counts
 python phase0_gate.py                                   # Phase-0 acceptance gate: 13/13 with QuTiP, 12 pass + 1 skip without
 ```
 
-The last command draws a *fresh* 50-trajectory ensemble from your seed and checks
-ordering assertions (no stored numbers), so it cannot pass on memorized output.
-QuTiP is an **optional** third cross-check (`pip install -r requirements-quantum.txt`);
-the core verifier runs without it via the independent numpy exact-diagonalization path.
+The Phase 3 `check.py` command simulates **50 trajectories per measurement
+rate** at L = 32. It checks two I₃ endpoint conditions and compares spectral
+dimension and mean Forman curvature at p = 0.12 with both tails (0.02 and 0.30).
+The graph averages omit undefined values, including trajectories with no edges.
+With `--counts`, you can see exactly how many observations support each
+average. In a Windows run with seed 777 the spectral and curvature counts
+were 49, 50 and 47 at the three rates, while I₃ used 50 each time. Change
+the seed or omit the flag to run the original six checks.
+
+The checks reuse the study's simulation and graph code. They do not estimate
+the transition location, repeat the full sweep or test Phase 4.
+The command in [claim.json](artifacts/mipt_sweep_v1/bundle/claim.json) assumes
+the bundle directory as its working directory. Use the command above from the
+repository root.
+
+QuTiP is an **optional** third cross-check (`pip install -r requirements-quantum.txt`).
+The core verifier runs without it via the independent NumPy exact-diagonalization path.
 
 ## Evidence
 
 | Phase | Result | Where |
 |---|---|---|
-| 0 — kernel + verifier | **PASS**, acceptance gate 13/13 with the actual numbers | [docs/PHASE0_REPORT.md](docs/PHASE0_REPORT.md) |
-| 3 — measurement-induced transition (Clifford circuits, L = 32/48/64, 200 traj/point) | **SIGNAL**: every geometric observable is extremal at the transition located independently by the I₃ control | [PHASE3_REPORT.md](PHASE3_REPORT.md), `artifacts/mipt_sweep_v1/` |
-| 4 — grokking head-to-head (does geometry move *before* test accuracy?) | **NO**, under the frozen pre-registered recipe | [docs/PHASE4_REPORT.md](docs/PHASE4_REPORT.md) |
+| 0 — kernel + verifier | **PASS** with 13/13 checks including QuTiP, or 12 passes and one skip without it | [Phase 0 report](docs/PHASE0_REPORT.md) |
+| 3 — monitored Clifford circuits, L = 32/48/64, 200 trajectories per point | **Qualitative signal.** Spectral dimension peaked and mean Forman curvature dipped near the I₃ transition region. The four-size follow-up found no clean geometric scaling collapse. | [Phase 3 report](PHASE3_REPORT.md), [sweep figure](artifacts/mipt_sweep_v1/phase3_gate.png) |
+| 4 — modular addition, 30% training split | **No reliable lead.** Across four runs that reached 90% test accuracy, the median δ change lagged by 250 steps. Individual results ranged from 5,900 steps late to 1,700 early. The δ change followed the loss-spectrum peak in all five runs, including the stalled run. | [Phase 4 report](docs/PHASE4_REPORT.md) |
 
-The Phase-4 null is reported with the same weight as the Phase-3 signal; that is the point.
+Both timing markers are retrospective. The δ rule checks all later samples
+for a reversal, and the comparison uses the maximum of the test-loss spectral
+heat capacity over the run. Neither establishes a live forecasting rule.
 
 ## What it does not claim
 
 - Not a grand-unified theory. It is *one shared mathematical object* (graph curvature as
   an integration–fragmentation order parameter) applied to two substrates (quantum
   measurement-induced transitions; neural grokking). An analogy with a shared object.
-- Not an early-warning signal for grokking: Phase 4 says geometry did not lead in that
-  configuration.
+- Phase 4 leaves open whether a different geometric probe could warn of grokking.
 - Phase 3's maximally-hyperbolic reading (Q2) is **not** established; only the
   qualitative extremum (Q1) is. Sweep v2 (four sizes, analysis frozen before the data)
   found the geometric observables locate the transition and sharpen with size but do
@@ -97,9 +132,11 @@ frozen holdout). Built by Claude, directed by Nexum Corpus. MIT licensed.
                  │  • Peschel free-fermion cross-check (numpy-only)
                  │  • independent exact-diagonalization cross-check
                  │  • spectral-gap ≥ curvature bound (Lin–Lu–Yau)
-                 │  • graph-construction robustness harness
                  └──────────────────────────────────────────────┘
 ```
+
+The separate `phase0_gate.py` calls the graph-construction robustness harness
+in `geometry/robustness.py`.
 
 ## Governing discipline (non-negotiable)
 

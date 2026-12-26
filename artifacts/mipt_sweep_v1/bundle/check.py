@@ -1,6 +1,8 @@
 """Trusted-oracle check for the Phase 3 MIPT-geometry claim (grader contract).
 
-Usage: python check.py <seed>
+Usage: python check.py <seed> [--counts]
+
+With --counts, print the denominators of each mean as a diagnostic.
 
 Exits 0 iff, for a FRESH ensemble of 50 monitored-circuit trajectories drawn
 from base seed <seed> (L=32, T=64, block=4, the ensemble of PHASE3_REPORT.md),
@@ -28,7 +30,7 @@ L, T, BLOCK, NTRAJ = 32, 64, 4, 50
 P_LOW, P_CRIT, P_HIGH = 0.02, 0.12, 0.30
 
 
-def point(base_seed, p, ip):
+def point(base_seed, p, ip, *, counts=False):
     import numpy as np
     from adapters.quantum import trajectory_observables
     from experiments.mipt.circuits import run_trajectory
@@ -42,18 +44,28 @@ def point(base_seed, p, ip):
         i3s.append(tripartite_mi(sim))
         dss.append(obs["spectral_dim"])
         fms.append(obs["forman_mean"])
-    import numpy as np
+    if counts:
+        samples = (("I3", i3s), ("spectral", dss), ("Forman", fms))
+        print(f"p={p:.2f}  " + "  ".join(
+            f"{label}={np.count_nonzero(~np.isnan(values))}/{len(values)}"
+            for label, values in samples
+        ))
     mean = lambda a: float(np.nanmean(np.array(a, dtype=float)))
     return mean(i3s), mean(dss), mean(fms)
 
 
 def main():
-    base_seed = int(sys.argv[1])
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Recompute six Phase 3 checks.")
+    parser.add_argument("seed", type=int)
+    parser.add_argument("--counts", action="store_true", help="Show sample sizes after excluding NaNs.")
+    args = parser.parse_args()
     sys.path.insert(0, EGE)
 
-    i3_lo, ds_lo, fm_lo = point(base_seed, P_LOW, 0)
-    i3_cr, ds_cr, fm_cr = point(base_seed, P_CRIT, 1)
-    i3_hi, ds_hi, fm_hi = point(base_seed, P_HIGH, 2)
+    i3_lo, ds_lo, fm_lo = point(args.seed, P_LOW, 0, counts=args.counts)
+    i3_cr, ds_cr, fm_cr = point(args.seed, P_CRIT, 1, counts=args.counts)
+    i3_hi, ds_hi, fm_hi = point(args.seed, P_HIGH, 2, counts=args.counts)
 
     checks = [
         ("i3 volume-law", i3_lo < -2.0, f"I3({P_LOW})={i3_lo:+.2f} < -2.0"),
